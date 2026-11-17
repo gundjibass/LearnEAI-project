@@ -4,3 +4,20 @@
 @media(max-width:1150px){.workspace{grid-template-columns:190px minmax(280px,1fr) 245px}.sidebar{padding:25px 15px}.topbar{gap:25px;padding:0 20px}.editor-top{padding:25px 20px;align-items:flex-start;flex-direction:column;gap:18px}.editor-top h2{font-size:22px}.canvas-area{margin:0 10px;min-height:450px}.section-heading .pill{display:none}.beta{display:none}}
 @media(max-width:850px){.workspace{grid-template-columns:155px minmax(260px,1fr)}.inspector{grid-column:1/-1;border-top:1px solid var(--line);border-left:0;display:grid;grid-template-columns:1fr 1fr;gap:0 25px}.inspector>.inspector-section{margin-top:0;padding-top:15px}.inspector>.help-card{margin-top:0}.topbar{height:70px;gap:20px}.project-heading{padding-left:20px}.brand{font-size:20px}.header-actions{gap:5px}.outline{padding:9px;font-size:10px;gap:9px}.quiet{font-size:10px}.local-note{padding-top:25px}.editor-footer{padding:12px;font-size:8px}.catalog-grid{gap:5px}.canvas-area{min-height:450px}.left-sidebar{padding:22px 10px}.left-sidebar .eyebrow{font-size:8px}.rooms-heading h1{font-size:22px}.room-card{padding:10px 6px;gap:7px}.room-card strong{font-size:10px}.room-thumbnail{width:23px}.left-sidebar .small{font-size:10px}.local-note{display:none}}
 @media(max-width:540px){.topbar{padding:0 12px;gap:12px;flex-wrap:wrap;height:100px;align-content:center;row-gap:12px}.brand{font-size:20px}.brand-mark{width:28px;height:28px;font-size:24px;line-height:29px;padding-left:6px}.brand-mark span{font-size:20px}.header-actions{margin-left:auto}.project-heading{order:3;width:100%;flex-direction:row;align-items:center;justify-content:space-between;border:0;padding:0}.project-heading input{max-width:170px;font-size:12px}.workspace{grid-template-columns:1fr}.left-sidebar{border:0;border-bottom:1px solid var(--line);padding:12px}.section-heading,.rooms-heading,.add-space,.sidebar-divider,.left-sidebar>h2,.left-sidebar>.small,.catalog-grid,.appliance-list{display:none}.room-list{flex-direction:row;overflow:auto}.room-card{width:auto;min-width:120px;padding:8px}.editor-top{padding:20px 16px;flex-direction:row;align-items:center}.editor-top .eyebrow{font-size:8px}.editor-top h2{font-size:17px;margin-top:6px}.view-toggle button{padding:7px;font-size:9px}.canvas-area{min-height:410px}.inspector{grid-template-columns:1fr;padding:22px}.inspector>.inspector-section{margin-top:20px}.editor-footer strong{font-size:9px}.editor-footer>span{max-width:230px}.scale-note{display:none}.canvas-bottom{justify-content:flex-end}.draw-banner{font-size:9px}.inspector .mobile-add{display:block}.inspector .help-card{margin-top:20px}}
+
+.snap-control {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px 4px 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  z-index: 2;
+}
+.snap-control label { font-size: 11px; }
+.snap-control select { padding: 5px; font-size: 11px; width: auto; }
+.canvas-area:has(.draw-banner:not([hidden])) .snap-control { top: auto; bottom: 67px; }

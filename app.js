@@ -12,6 +12,9 @@ try { const saved = localStorage.getItem(storageKey); if (saved) project = valid
 let roomId = project.rooms[0].id, selectedWall = 0, itemId = null, view = '2d', zoom = 1, cameraAngle = -.65, cutaway = true;
 let drawing = false, draft = [], drag = null, past = [], future = [], map = null, toastTimer;
 const room = () => project.rooms.find(r => r.id === roomId) || project.rooms[0];
+let snapStep = 10;
+let cornerSelection = null;
+const activeCorner = () => cornerSelection?.roomId === roomId && room().points[cornerSelection.index] ? cornerSelection.index : null;
 const item = () => room().appliances.find(a => a.id === itemId);
 const format = (number, decimals = 0) => Number(number.toFixed(decimals)).toLocaleString('en-GB', { maximumFractionDigits: decimals });
 const metricArea = points => (area(points) / 10000).toFixed(2);
@@ -25,7 +28,7 @@ function remember(before = project) { past.push(clone(before)); if (past.length 
 function commit(mutate) { const before = clone(project); try { mutate(); validateProject(project); remember(before); save(); render(); } catch (error) { project = before; render(); toast(error.message); } }
 function syncSelection() { if (!project.rooms.some(r => r.id === roomId)) roomId = project.rooms[0].id; if (!item()) itemId = null; selectedWall = Math.min(Math.max(0, selectedWall ?? 0), room().points.length - 1); }
 function undo(redo = false) { const from = redo ? future : past, to = redo ? past : future; if (!from.length) return; to.push(clone(project)); project = from.pop(); syncSelection(); draft = []; drawing = false; save(); render(); }
-function selectRoom(id) { roomId = id; selectedWall = 0; itemId = null; render(); }
+function selectRoom(id) { roomId = id; selectedWall = 0; itemId = null; cornerSelection = null; render(); }
 function render() {
   syncSelection();
   $('project-name').value = project.name;
@@ -41,8 +44,9 @@ function render() {
   $('view-2d').setAttribute('aria-pressed', view === '2d'); $('view-3d').setAttribute('aria-pressed', view === '3d');
   $('draw-banner').hidden = !drawing; $('orbit-control').hidden = view !== '3d';
   $('select-tool').classList.toggle('active', !drawing); $('draw-tool').classList.toggle('active', drawing);
-  $('hint').textContent = drawing ? 'Snap to the 10 cm grid. Close the outline to create your room.' : view === '3d' ? 'Drag the background to orbit. Select an appliance to edit its dimensions.' : 'Drag a wall or corner to resize. Select a wall for exact measurements.';
-  $('scale-note').textContent = view === '3d' ? (cutaway ? '3D · front walls cut away for visibility' : '3D · full wall height') : 'All measurements in cm · 10 cm grid';
+  $('snap-step').closest('.snap-control').hidden = view !== '2d';
+  $('hint').textContent = drawing ? 'Click to place corners. Hold Shift to align with the previous corner.' : view === '3d' ? 'Drag the background to orbit. Select an appliance to edit its dimensions.' : 'Select a wall or corner. Use arrow keys to nudge. Hold Shift while dragging a corner to lock its axis.';
+  $('scale-note').textContent = view === '3d' ? (cutaway ? '3D · front walls cut away for visibility' : '3D · full wall height') : 'All measurements in cm';
   renderInspector(); renderScene();
 }
 const numeric = (id, label, value, min, max, step = 1) => `<label>${label}<div class="unit-input"><input type="number" id="${id}" min="${min}" max="${max}" step="${step}" value="${Number(value.toFixed(1))}" required><span>cm</span></div></label>`;
@@ -70,7 +74,12 @@ function renderInspector() {
   bindChange('wall-height', value => r.height = Number(value)); bindChange('wall-thickness', value => r.thickness = Number(value));
   bindChange('room-x', value => r.x = Number(value)); bindChange('room-y', value => r.y = Number(value));
   bindChange('room-connection', value => r.connectedTo = value || null);
-  $('inspector').querySelectorAll('[data-wall]').forEach(button=>button.onclick=()=>{ selectedWall=Number(button.dataset.wall); render(); });
+  $('inspector').querySelectorAll('[data-wall]').forEach(button=>button.onclick=()=>{
+    selectedWall=Number(button.dataset.wall);
+    cornerSelection=null;
+    render();
+    if(view==='2d') $('scene').focus({preventScroll:true});
+  });
   if ($('cutaway')) $('cutaway').onchange = event => { cutaway=event.target.value==='yes'; render(); };
   $('add-item-inspector').onclick = () => addAppliance('custom'); $('add-room-inspector').onclick = openRoomDialog;
   if ($('remove-room')) $('remove-room').onclick = () => {
@@ -116,7 +125,7 @@ function renderScene() {
       }
       if(active&&!drawing) {
         pts.forEach((p,i)=>{
-          const q=pts[(i+1)%pts.length], isSelected=i===selectedWall&&!itemId;
+          const q=pts[(i+1)%pts.length], isSelected=i===selectedWall&&!itemId&&activeCorner()===null;
           content+=`<line class="wall-hit" data-wall="${i}" x1="${toScreen(p)[0]}" y1="${toScreen(p)[1]}" x2="${toScreen(q)[0]}" y2="${toScreen(q)[1]}" stroke="transparent" stroke-width="${Math.max(12,r.thickness*s+4)}"/>`;
           if(isSelected)content+=`<line x1="${toScreen(p)[0]}" y1="${toScreen(p)[1]}" x2="${toScreen(q)[0]}" y2="${toScreen(q)[1]}" stroke="#d6b979" stroke-width="3" pointer-events="none"/>`;
           const dx=q[0]-p[0],dy=q[1]-p[1],len=distance(p,q),signed=r.points.reduce((sum,v,j)=>{const w=r.points[(j+1)%r.points.length];return sum+v[0]*w[1]-w[0]*v[1];},0),sign=signed>=0?1:-1;
@@ -124,7 +133,10 @@ function renderScene() {
           const mid=[(p[0]+q[0])/2+nx*offset,(p[1]+q[1])/2+ny*offset],screen=toScreen(mid),label=`${String.fromCharCode(65+i)} · ${format(len,1)} cm`,labelWidth=label.length*5.6+16;
           content+=`<g class="wall-label" data-wall="${i}"><rect x="${screen[0]-labelWidth/2}" y="${screen[1]-10}" width="${labelWidth}" height="20" rx="4" fill="${isSelected?'#f3ebda':'#f4f6ef'}"/><text x="${screen[0]}" y="${screen[1]+3.5}" text-anchor="middle" fill="${isSelected?'#9a7b3e':'#889578'}" font-size="10" class="scene-label">${label}</text></g>`;
         });
-        pts.forEach((p,i)=>{const [x,y]=toScreen(p);content+=`<rect class="corner" data-corner="${i}" x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="#fafff3" stroke="#8ca275" stroke-width="1.5"/>`;});
+        pts.forEach((p,i)=>{
+          const [x,y]=toScreen(p), selected=i===activeCorner();
+          content+=`<g class="corner" data-corner="${i}"><title>Corner ${i+1}</title><circle cx="${x}" cy="${y}" r="12" fill="transparent"/><circle cx="${x}" cy="${y}" r="${selected?7:5}" fill="${selected?'#355e48':'#fff'}" stroke="${selected?'#fff':'#63814e'}" stroke-width="2"/></g>`;
+        });
       }
       // Show logical room links without pretending to have openings or shared-wall geometry.
       if(r.connectedTo) {
@@ -184,19 +196,53 @@ function findInterior(points) {
   return best;
 }
 function screenToWorld(event) { const rect=$('scene').getBoundingClientRect(); return [(event.clientX-rect.left-map.width/2)/map.scale+map.cx,(event.clientY-rect.top-map.height/2)/map.scale+map.cy]; }
-const snap = n => Math.round(n/10)*10;
+const snap = n => snapStep ? Math.round(n / snapStep) * snapStep : n;
+function lockAxis(dx, dy, locked) {
+  if (!locked) return [dx, dy];
+  return Math.abs(dx) >= Math.abs(dy) ? [dx, 0] : [0, dy];
+}
+function moveOutline(points, index, dx, dy, isCorner, quantize = n => n) {
+  const next = clone(points);
+  const [x,y] = points[index];
+  if (isCorner) {
+    next[index] = [x + quantize(dx), y + quantize(dy)];
+  } else {
+    const end = (index + 1) % points.length;
+    const [ex,ey] = points[end];
+    const length = distance(points[index], points[end]);
+    const nx = (y - ey) / length, ny = (ex - x) / length;
+    const offset = quantize(dx * nx + dy * ny);
+    next[index] = [x + nx * offset, y + ny * offset];
+    next[end] = [ex + nx * offset, ey + ny * offset];
+  }
+  return validPolygon(next) ? next : null;
+}
+$('snap-step').onchange = event => { snapStep = Number(event.target.value); };
 $('scene').addEventListener('pointerdown',event=>{
-  if(event.button!==0)return;
-  if(drawing){const p=screenToWorld(event).map(snap);if(draft.length>=3&&distance(p,draft[0])*map.scale<18){finishDrawing();return;}if(!draft.length||distance(p,draft.at(-1))>=10){draft.push(p);renderScene();}return;}
+  if(event.button!==0 || drag)return;
+  $('scene').focus({preventScroll:true});
+  if(drawing){
+    const raw=screenToWorld(event);
+    if(draft.length>=3&&distance(raw,draft[0])*map.scale<12){finishDrawing();return;}
+    const last=draft.at(-1);
+    let p=raw.map(snap);
+    if(last && event.shiftKey) {
+      const [dx,dy]=lockAxis(raw[0]-last[0],raw[1]-last[1],true);
+      p=[dx ? snap(raw[0]) : last[0],dy ? snap(raw[1]) : last[1]];
+    }
+    if(!last||distance(p,last)>=10){draft.push(p);renderScene();}
+    return;
+  }
   const target=event.target.closest('[data-room],[data-item],[data-wall],[data-corner]');
   if(target?.dataset.room&&target.dataset.room!==roomId){roomId=target.dataset.room;itemId=null;selectedWall=0;}
   if(target?.dataset.item){itemId=target.dataset.item;}
   else if(target?.dataset.wall!==undefined){selectedWall=Number(target.dataset.wall);itemId=null;}
   else if(target?.dataset.corner!==undefined)itemId=null;
   else if(target?.dataset.room)itemId=null;
+  cornerSelection = target?.dataset.corner === undefined ? null : {roomId,index:Number(target.dataset.corner)};
   const start=screenToWorld(event),r=room();
   let type=view==='3d'?(target?'select':'orbit'):target?.dataset.item?'item':target?.dataset.corner!==undefined?'corner':target?.dataset.wall!==undefined?'wall':'select';
-  if(event.target.classList.contains('wall-label'))type='select';
+  if(event.target.closest('.wall-label'))type='select';
   if(type!=='select') {
     drag={type,start,clientX:event.clientX,room:r.id,wall:selectedWall,corner:Number(target?.dataset.corner),before:clone(project),points:clone(r.points),appliance:item()?clone(item()):null,angle:cameraAngle,moved:false};
     $('scene').setPointerCapture(event.pointerId);
@@ -209,10 +255,11 @@ $('scene').addEventListener('pointermove',event=>{
   if(Math.abs(event.clientX-drag.clientX)>2||Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;
   if(drag.type==='orbit'){cameraAngle=drag.angle+(event.clientX-drag.clientX)*.008;renderScene();return;}
   if(drag.type==='item'){const a=item();a.x=snap(drag.appliance.x+dx);a.y=snap(drag.appliance.y+dy);}
-  if(drag.type==='corner') { const pts=clone(drag.points);pts[drag.corner]=[snap(drag.points[drag.corner][0]+dx),snap(drag.points[drag.corner][1]+dy)];if(validPolygon(pts))r.points=pts; }
-  if(drag.type==='wall') {
-    const pts=clone(drag.points),i=drag.wall,j=(i+1)%pts.length,a=pts[i],b=pts[j],len=distance(a,b),nx=-(b[1]-a[1])/len,ny=(b[0]-a[0])/len,offset=snap(dx*nx+dy*ny);
-    pts[i]=[a[0]+nx*offset,a[1]+ny*offset];pts[j]=[b[0]+nx*offset,b[1]+ny*offset];if(validPolygon(pts))r.points=pts;
+  if(drag.type==='corner' || drag.type==='wall') {
+    const isCorner=drag.type==='corner';
+    const [mx,my]=lockAxis(dx,dy,isCorner && event.shiftKey);
+    const next=moveOutline(drag.points,isCorner?drag.corner:drag.wall,mx,my,isCorner,snap);
+    if(next)r.points=next;
   }
   renderScene();
 });
@@ -227,7 +274,7 @@ function finishDrag(cancel = false) {
 $('scene').addEventListener('pointerup',()=>finishDrag());
 $('scene').addEventListener('pointercancel',()=>finishDrag(true));
 $('scene').addEventListener('lostpointercapture',()=>finishDrag());
-function startDrawing() { view='2d';drawing=true;draft=[];itemId=null;map=null;render();toast('Click to place corners on the 10 cm grid. Click your first corner to close the room.'); }
+function startDrawing() { view='2d';drawing=true;draft=[];itemId=null;cornerSelection=null;map=null;render(); }
 function finishDrawing() {
   if(!validPolygon(draft)){toast('Draw at least 3 corners without crossing walls. Walls must be at least 10 cm long.');return;}
   const b=bounds(draft),points=draft.map(([x,y])=>[x-b.minX,y-b.minY]);
@@ -294,6 +341,19 @@ document.addEventListener('keydown',event=>{
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();undo(true);}
   if(drawing&&event.key==='Enter')finishDrawing();
   if(drawing&&event.key==='Backspace'){event.preventDefault();draft.pop();renderScene();}
+});
+$('scene').addEventListener('keydown', event => {
+  if(view!=='2d' || drawing || drag || itemId || event.ctrlKey || event.metaKey || event.altKey) return;
+  const directions = new Map([['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],['ArrowUp',[0,-1]],['ArrowDown',[0,1]]]);
+  const direction = directions.get(event.key);
+  if (!direction) return;
+  event.preventDefault();
+  const step = event.shiftKey ? 1 : snapStep || 1;
+  const r = room(), corner = activeCorner();
+  const next = moveOutline(r.points,corner ?? selectedWall,direction[0]*step,direction[1]*step,corner!==null);
+  if (!next) { toast('That move would make the room cross itself or collapse.'); return; }
+  if (next.every((point,i)=>distance(point,r.points[i])<1e-8)) return;
+  commit(()=>{ r.points=next; });
 });
 new ResizeObserver(()=>{map=null;renderScene();}).observe($('canvas-area'));
 render();if(loadError)toast(loadError);

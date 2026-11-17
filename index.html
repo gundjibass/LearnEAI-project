@@ -34,7 +34,8 @@
       <div class="canvas-area" id="canvas-area">
         <div class="canvas-toolbar"><button id="select-tool" class="active" title="Select and resize" aria-label="Select and resize">↖</button><button id="draw-tool" title="Draw a custom room" aria-label="Draw a custom room">⌁</button><span></span><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button></div>
         <div id="draw-banner" class="draw-banner" hidden>Click grid points to draw. Click the first point to close. <button id="finish-draw">Finish room</button><button id="cancel-draw">Cancel</button></div>
-        <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive room floor plan" tabindex="0"></svg>
+        <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive room floor plan" aria-describedby="hint" tabindex="0"></svg>
+        <div class="snap-control"><label for="snap-step">Snap</label><select id="snap-step"><option value="10">10 cm</option><option value="5">5 cm</option><option value="1">1 cm</option><option value="0">Off</option></select></div>
         <div class="canvas-bottom"><span class="scale-note" id="scale-note">All measurements in cm</span><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit" aria-label="Fit plan to view" title="Fit plan to view">⛶</button></div></div>
         <div class="orbit-control" id="orbit-control" hidden><button id="orbit-left" aria-label="Rotate view left">↶</button><span>Orbit view</span><button id="orbit-right" aria-label="Rotate view right">↷</button></div>
       </div>
