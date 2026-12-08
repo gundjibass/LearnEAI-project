@@ -3,49 +3,56 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="A local room planner. Shape your rooms, check dimensions, and explore your home in 2D and 3D.">
-  <title>Roomform — your space, taking shape</title><link rel="stylesheet" href="/styles.css">
+  <title>Roomform — Room planner</title><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Roomform home"><span class="brand-mark">r<span>f</span></span>roomform<span class="beta">STUDIO</span></a>
+    <a class="brand" href="./" aria-label="Roomform home"><span class="brand-mark">r<span>f</span></span>roomform</a>
     <div class="project-heading"><input id="project-name" aria-label="Project name" maxlength="100" value="My first home"><span class="local-badge"><i></i><span id="save-status">Saved on this device</span></span></div>
-    <div class="header-actions"><button class="quiet" id="import">Import</button><button class="outline" id="export">Export project <span>↗</span></button></div>
+    <div class="header-actions"><button class="quiet" id="projects">Projects</button><button class="quiet" id="import">Import</button><button class="outline" id="export">Export project</button></div>
   </header>
   <main class="workspace">
     <aside class="sidebar left-sidebar">
-      <div class="section-heading"><span class="eyebrow">YOUR PROJECT</span><span class="pill">Ground floor</span></div>
-      <div class="rooms-heading"><h1>Spaces</h1><button id="add-room" class="icon-button" aria-label="Add room">+</button></div>
+
+      <div class="rooms-heading"><h1>Rooms</h1><button id="add-room" class="icon-button" aria-label="Add room"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <div id="room-list" class="room-list"></div>
-      <button class="add-space" id="add-room-secondary">＋ Add a room</button>
+      <button class="add-space" id="add-room-secondary">Add a room</button>
       <div class="sidebar-divider"></div>
-      <div class="section-heading"><span class="eyebrow">MAKE IT YOURS</span></div>
-      <h2>Appliances</h2><p class="muted small">Real dimensions. A simple placeholder.<br>A clearer picture of what fits.</p>
-      <div class="catalog-grid">
-        <button data-catalog="fridge"><span class="catalog-icon fridge-icon">▯</span><span>Fridge</span></button>
-        <button data-catalog="oven"><span class="catalog-icon">▣</span><span>Oven</span></button>
-        <button data-catalog="washer"><span class="catalog-icon">▣</span><span>Washer</span></button>
-        <button data-catalog="custom"><span class="catalog-icon">＋</span><span>Custom</span></button>
-      </div>
+
+      <h2>Household objects</h2><p class="muted small">Editable starting sizes.<br>Width × depth × height in cm.</p>
+      <div class="catalog-grid" id="household-catalog"></div>
       <div class="appliance-list" id="appliance-list"></div>
-      <div class="local-note"><span>⌂</span><div><strong>A little space to imagine.</strong><p>Your plan stays in this browser.<br>Export a copy to keep it safe.</p></div></div>
+      <div class="local-note"><div><strong>Stored in this browser</strong><p>Export your plan to keep a backup.</p></div></div>
     </aside>
     <section class="editor" aria-label="Room editor">
-      <div class="editor-top"><div><span class="eyebrow">THE BIG PICTURE</span><h2 id="canvas-title">Your space, taking shape.</h2></div><div class="view-toggle" aria-label="View mode"><button id="view-2d" class="active" aria-pressed="true">▱ &nbsp;2D plan</button><button id="view-3d" aria-pressed="false">◇ &nbsp;3D view</button></div></div>
+      <div class="editor-top"><div><h2 id="canvas-title">Floor plan</h2></div><div class="view-toggle" aria-label="View mode"><button id="view-2d" class="active" aria-pressed="true">2D plan</button><button id="view-3d" aria-pressed="false">3D view</button></div></div>
       <div class="canvas-area" id="canvas-area">
-        <div class="canvas-toolbar"><button id="select-tool" class="active" title="Select and resize" aria-label="Select and resize">↖</button><button id="draw-tool" title="Draw a custom room" aria-label="Draw a custom room">⌁</button><span></span><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button></div>
+        <div class="canvas-toolbar"><button id="select-tool" class="active" title="Select, move and resize" aria-label="Select, move and resize"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 10-7 1-3 7Z"/></svg></button><button id="draw-tool" title="Draw a custom room" aria-label="Draw a custom room"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1L20 7l-3-3L5 16Z M14 7l3 3M4 20h16"/></svg></button><span></span><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12"/></svg></button><button id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12"/></svg></button></div>
         <div id="draw-banner" class="draw-banner" hidden>Click grid points to draw. Click the first point to close. <button id="finish-draw">Finish room</button><button id="cancel-draw">Cancel</button></div>
         <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive room floor plan" aria-describedby="hint" tabindex="0"></svg>
-        <div class="snap-control"><label for="snap-step">Snap</label><select id="snap-step"><option value="10">10 cm</option><option value="5">5 cm</option><option value="1">1 cm</option><option value="0">Off</option></select></div>
-        <div class="canvas-bottom"><span class="scale-note" id="scale-note">All measurements in cm</span><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit" aria-label="Fit plan to view" title="Fit plan to view">⛶</button></div></div>
-        <div class="orbit-control" id="orbit-control" hidden><button id="orbit-left" aria-label="Rotate view left">↶</button><span>Orbit view</span><button id="orbit-right" aria-label="Rotate view right">↷</button></div>
+        <div class="snap-control"><label for="snap-step">Grid</label><select id="snap-step"><option value="0" selected>Off · free</option><option value="0.1">1 mm</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option></select></div>
+        <div class="canvas-bottom"><span class="scale-note" id="scale-note">All measurements in cm</span><div class="zoom-controls"><button id="zoom-out" aria-label="Zoom out"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="fit" aria-label="Fit plan to view" title="Fit plan to view"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+        <div class="orbit-control" id="orbit-control" hidden><button id="orbit-left" aria-label="Rotate view left"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 5-4 4 4 4M3 9h10a6 6 0 1 1-4 10"/></svg></button><span>Orbit view</span><button id="orbit-right" aria-label="Rotate view right"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 5 4 4-4 4M21 9H11a6 6 0 1 0 4 10"/></svg></button></div>
+        <div id="room-placement" class="room-placement" role="status" hidden></div>
       </div>
-      <footer class="editor-footer"><span><i></i><span id="hint">Drag a wall or corner to resize. Select a wall for exact measurements.</span></span><strong id="total-area">1.00 m² total</strong></footer>
+      <footer class="editor-footer"><span><i></i><span id="hint">Drag the floor to move the room. Select a wall or corner to resize or nudge it.</span></span><strong id="total-area">1.00 m² total</strong></footer>
     </section>
     <aside class="sidebar inspector" id="inspector" aria-label="Selection properties"></aside>
   </main>
   <div class="toast" id="toast" role="status" hidden></div>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
-  <dialog id="room-dialog"><form id="room-form"><div class="dialog-heading"><span class="eyebrow">A NEW POSSIBILITY</span><button type="button" id="close-dialog" class="icon-button" aria-label="Close">×</button></div><h2>Make room for your ideas.</h2><p class="muted">Start with a shape. Make every measurement yours.</p><label>Room name<input id="new-room-name" maxlength="100" required value="Living room"></label><div class="shape-options"><label><input type="radio" name="shape" value="square" checked><span><svg viewBox="0 0 80 60"><path d="M20 10H60V50H20Z"/></svg>Square<small>100 × 100 cm</small></span></label><label><input type="radio" name="shape" value="rectangle"><span><svg viewBox="0 0 80 60"><path d="M10 15H70V45H10Z"/></svg>Rectangle<small>200 × 100 cm</small></span></label><label><input type="radio" name="shape" value="lshape"><span><svg viewBox="0 0 80 60"><path d="M15 8H65V30H40V52H15Z"/></svg>L-shaped<small>100 cm segments</small></span></label></div><p class="small muted">Or use the drawing tool to create your own outline.</p><label>Connect to<select id="new-room-connection"></select></label><button class="primary full" type="submit">Create room <span>↗</span></button></form></dialog>
-  <script type="module" src="/app.js"></script>
+  <dialog id="room-dialog" aria-labelledby="room-dialog-title"><form id="room-form"><div class="dialog-heading"><h2 id="room-dialog-title">Add a room</h2><button type="button" id="close-dialog" class="icon-button" aria-label="Close"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p class="muted">Choose a starting shape, then edit its dimensions.</p><label>Room name<input id="new-room-name" maxlength="100" required value="Living room"></label><div class="shape-options"><label><input type="radio" name="shape" value="square" checked><span><svg viewBox="0 0 80 60"><path d="M20 10H60V50H20Z"/></svg>Square<small>100 × 100 cm</small></span></label><label><input type="radio" name="shape" value="rectangle"><span><svg viewBox="0 0 80 60"><path d="M10 15H70V45H10Z"/></svg>Rectangle<small>200 × 100 cm</small></span></label><label><input type="radio" name="shape" value="lshape"><span><svg viewBox="0 0 80 60"><path d="M15 8H65V30H40V52H15Z"/></svg>L-shaped<small>100 cm segments</small></span></label></div><p class="small muted">Or use the drawing tool to create your own outline.</p><label>Connect to<select id="new-room-connection"></select></label><button class="primary full" type="submit">Create room</button></form></dialog>
+  <dialog id="object-dialog" aria-labelledby="object-dialog-title"><div class="dialog-heading"><h2 id="object-dialog-title">Add a household object</h2><button id="close-object-dialog" class="icon-button" aria-label="Close object catalog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p>Choose an editable starting size. Width × depth × height in cm.</p><div class="catalog-grid" id="dialog-catalog"></div></dialog>
+  <dialog id="projects-dialog" aria-labelledby="projects-title">
+    <div class="dialog-heading"><h2 id="projects-title">Local projects</h2><button id="close-projects" class="icon-button" aria-label="Close projects"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <p>Plans save in this browser. Export a JSON copy for a backup you can keep elsewhere.</p>
+    <div id="local-project-list"></div>
+    <form id="new-project-form">
+      <label>New project name<input id="new-project-name" maxlength="100" required></label>
+      <div class="project-actions"><button class="outline" type="submit">Create empty project</button><button class="outline" id="copy-project" type="button">Save current as new</button></div>
+    </form>
+    <p id="project-library-status" role="status"></p>
+  </dialog>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
